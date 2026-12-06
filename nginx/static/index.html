@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>URL Shortener</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background: #f5f7fa; min-height: 100vh; }
+        .container { max-width: 620px; margin-top: 80px; }
+        .result-card { display: none; }
+        h1 { font-weight: 700; letter-spacing: -0.5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="text-center mb-4">
+            <h1 class="h3">URL Shortener</h1>
+            <p class="text-muted">Shorten any long URL into a 6-character code.</p>
+        </div>
+
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <form id="shorten-form">
+                    <div class="mb-3">
+                        <label for="url" class="form-label">Long URL</label>
+                        <input type="url" class="form-control" id="url" name="url"
+                               placeholder="https://example.com/very/long/url" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100">Shorten</button>
+                </form>
+            </div>
+        </div>
+
+        <div class="card shadow-sm mt-3 result-card" id="result-card">
+            <div class="card-body">
+                <h5 class="card-title">Your short URL</h5>
+                <div class="input-group">
+                    <input type="text" class="form-control" id="short-url" readonly>
+                    <button class="btn btn-outline-secondary" id="copy-btn" type="button">Copy</button>
+                </div>
+                <a href="#" class="small text-muted mt-2 d-block" id="stats-link" target="_blank">View stats &rarr;</a>
+            </div>
+        </div>
+
+        <div class="alert alert-danger mt-3" id="error-box" style="display:none;"></div>
+    </div>
+
+    <script>
+        const form        = document.getElementById('shorten-form');
+        const resultCard  = document.getElementById('result-card');
+        const errorBox    = document.getElementById('error-box');
+        const shortUrlInp = document.getElementById('short-url');
+        const statsLink   = document.getElementById('stats-link');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorBox.style.display = 'none';
+
+            const longUrl = document.getElementById('url').value;
+            try {
+                const resp = await fetch('/api/shorten', {
+                    method:  'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body:    JSON.stringify({ url: longUrl })
+                });
+                const data = await resp.json();
+                if (!resp.ok) throw new Error(data.error || 'Request failed');
+
+                shortUrlInp.value = window.location.origin + '/' + data.short_code;
+                statsLink.href = '/api/stats/' + data.short_code;
+                resultCard.style.display = 'block';
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.style.display = 'block';
+            }
+        });
+
+        document.getElementById('copy-btn').addEventListener('click', () => {
+            shortUrlInp.select();
+            navigator.clipboard.writeText(shortUrlInp.value).then(() => {
+                const btn = document.getElementById('copy-btn');
+                const old = btn.textContent;
+                btn.textContent = 'Copied!';
+                setTimeout(() => btn.textContent = old, 1500);
+            });
+        });
+    </script>
+</body>
+</html>
