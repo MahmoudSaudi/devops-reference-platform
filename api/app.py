@@ -46,7 +46,8 @@ def init_db():
     conn = get_db()
     try:
         with conn.cursor() as cur:
-            cur.execute("""
+            cur.execute(
+                """
                 CREATE TABLE IF NOT EXISTS urls (
                     id            SERIAL PRIMARY KEY,
                     original_url  TEXT        NOT NULL,
@@ -56,7 +57,8 @@ def init_db():
                 );
                 CREATE INDEX IF NOT EXISTS idx_urls_short_code
                     ON urls (short_code);
-            """)
+            """
+            )
         conn.commit()
     finally:
         conn.close()
