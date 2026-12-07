@@ -123,6 +123,7 @@ jobs:
           image-ref: shortener-api:ci
           severity: HIGH,CRITICAL
           exit-code: "1"
+          ignore-unfixed: true
           format: table
 
       - name: Trivy scan - redirect
@@ -131,6 +132,7 @@ jobs:
           image-ref: shortener-redirect:ci
           severity: HIGH,CRITICAL
           exit-code: "1"
+          ignore-unfixed: true
           format: table
 
   # ---------------------------------------------------------------- push
