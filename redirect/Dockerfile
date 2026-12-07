@@ -20,7 +20,7 @@ ENV PYTHONDONTWRITEBYTECODE=1
 EXPOSE 5000
 
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s --retries=3 \
-  CMD python -c "import urllib.request as u; u.urlopen('http://localhost:5000/health')" || exit 1
+  CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://localhost:5000/health')"]
 
 # 4 workers: redirect traffic is higher than API traffic by design.
 CMD ["gunicorn", "--bind", "0.0.0.0:5000", "--workers", "4", \

@@ -1,0 +1,16 @@
+[flake8]
+# Match black's line length so the two tools agree.
+max-line-length = 100
+
+# E203: whitespace before ':'  - black disagrees, OK to ignore.
+# W503: line break before binary operator - black disagrees, OK to ignore.
+extend-ignore = E203, W503
+
+exclude =
+    .git,
+    __pycache__,
+    build,
+    dist,
+    .venv,
+    venv,
+    *.egg-info

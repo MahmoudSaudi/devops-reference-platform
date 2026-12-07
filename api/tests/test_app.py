@@ -7,6 +7,7 @@ and input validation, which happen before any DB call.
 Run them with:  pytest tests/ -v
 (inside the api container:  docker compose run --rm api pytest tests/ -v)
 """
+
 import pytest
 
 from app import app

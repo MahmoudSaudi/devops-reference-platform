@@ -53,7 +53,7 @@ services:
   nginx:
     build: ./nginx
     ports:
-      - "8081:80"
+      - "8082:80"
     volumes:
       - ./nginx/logs:/var/log/nginx   # JSON logs for Week 5 analysis
     depends_on:

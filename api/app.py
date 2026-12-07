@@ -9,6 +9,7 @@ Endpoints:
 This service only writes to / reads from the `urls` table.
 The redirect service handles the actual 302 redirects (separation of concerns).
 """
+
 import os
 import string
 import random
@@ -21,10 +22,10 @@ app = Flask(__name__)
 
 # Read DB config from env so the same image works in dev, staging, prod.
 DB_CONFIG = {
-    "host":     os.environ.get("DB_HOST", "localhost"),
-    "port":     os.environ.get("DB_PORT", "5432"),
-    "dbname":   os.environ.get("DB_NAME", "shortener"),
-    "user":     os.environ.get("DB_USER", "postgres"),
+    "host": os.environ.get("DB_HOST", "localhost"),
+    "port": os.environ.get("DB_PORT", "5432"),
+    "dbname": os.environ.get("DB_NAME", "shortener"),
+    "user": os.environ.get("DB_USER", "postgres"),
     "password": os.environ.get("DB_PASSWORD", "postgres"),
 }
 
@@ -68,6 +69,7 @@ def generate_short_code(length: int = SHORT_CODE_LENGTH) -> str:
 
 
 # ------------------------------------------------------------------ routes
+
 
 @app.get("/health")
 def health():

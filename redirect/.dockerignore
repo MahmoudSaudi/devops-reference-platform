@@ -1,0 +1,12 @@
+# Files excluded from the redirect Docker build context.
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+*.md
+*.egg-info/
+.git/
+.github/

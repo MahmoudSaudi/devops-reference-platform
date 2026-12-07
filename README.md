@@ -3,7 +3,9 @@
 A multi-service URL shortener built to demonstrate a complete DevOps workflow:
 containerization → CI/CD → Kubernetes orchestration → operations automation.
 
-> Status: **Week 1 of 5** — containerization complete. See [Roadmap](#roadmap).
+> Status: **Week 2 of 5** — containerization + CI pipeline complete. See [Roadmap](#roadmap).
+
+![CI](https://github.com/<your-username>/devops-reference-platform/actions/workflows/ci.yml/badge.svg)
 
 ---
 
@@ -123,13 +125,17 @@ curl http://localhost:8080/api/stats/aB3xY9
 │   └── static/
 │       └── index.html        # minimal UI (Bootstrap via CDN)
 ├── docker-compose.yml        # ties it all together
-├── Makefile                  # `make up`, `make logs`, ...
+├── .github/workflows/
+│   └── ci.yml                # GitHub Actions CI (Week 2)
+├── .flake8                   # flake8 config (max-line-length=100)
+├── pyproject.toml            # black config
+├── Makefile                  # `make up`, `make ci-local`, ...
 └── README.md
 ```
 
 ---
 
-## What this week demonstrates
+## What Week 1 demonstrates
 
 - **Multi-stage Docker builds** — final images are ~120 MB, not ~900 MB.
 - **Service separation** — API and redirect scale independently.
@@ -143,10 +149,66 @@ curl http://localhost:8080/api/stats/aB3xY9
 
 ---
 
+## CI Pipeline (Week 2)
+
+All pushes and pull requests to `main` run through a 4-stage pipeline in
+GitHub Actions:
+
+```
+┌──────────┐     ┌──────────┐     ┌──────────────────┐     ┌──────────────┐
+│  lint    │ ──▶ │  test    │ ──▶ │ build + Trivy    │ ──▶ │ push to GHCR │
+│ flake8   │     │ pytest   │     │ scan (HIGH/CRIT) │     │ (main only)  │
+│ black    │     │          │     │                  │     │              │
+│ hadolint │     │          │     │                  │     │              │
+└──────────┘     └──────────┘     └──────────────────┘     └──────────────┘
+   PR + push        PR + push        PR + push               push only
+```
+
+### Jobs
+
+| Job          | Tool                | Fails on                           |
+|--------------|---------------------|------------------------------------|
+| `lint`       | flake8, black, hadolint | any style violation            |
+| `test`       | pytest              | any failing unit test              |
+| `build-and-scan` | Docker buildx + Trivy | HIGH/CRITICAL CVEs in images   |
+| `push`       | GHCR                | (only on `push` to main)           |
+
+### Image tags on GHCR
+
+After merge to `main`, two tags are pushed per image:
+- `ghcr.io/<owner>/<repo>/shortener-api:<commit-sha>` — immutable, for traceability
+- `ghcr.io/<owner>/<repo>/shortener-api:latest` — mutable pointer to current main
+
+The `<commit-sha>` tag is what Jenkins (Week 4) will deploy to staging/prod.
+
+### Run the same checks locally
+
+```bash
+pip install flake8 black
+# hadolint: install from https://github.com/hadolint/hadolint#install
+
+make ci-local    # runs lint + black + hadolint
+make test        # runs pytest inside the api container
+```
+
+### Secrets required
+
+None! The workflow uses the auto-provided `GITHUB_TOKEN` for GHCR auth.
+Just make sure your repo **Settings → Actions → General → Workflow permissions**
+is set to **Read and write permissions**.
+
+### `.dockerignore`
+
+Each service has a `.dockerignore` so the build context excludes `tests/`,
+`__pycache__/`, `.git/`, etc. This keeps builds fast and prevents leaking
+non-production files into the image.
+
+---
+
 ## Roadmap
 
-- [x] **Week 1** — containerization + nginx + docker-compose *(this commit)*
-- [ ] **Week 2** — GitHub Actions CI (lint, test, build, scan, push)
+- [x] **Week 1** — containerization + nginx + docker-compose
+- [x] **Week 2** — GitHub Actions CI (lint, test, build, scan, push) *(this commit)*
 - [ ] **Week 3** — Helm chart + multi-env values + deploy on minikube
 - [ ] **Week 4** — Jenkins CD (staging → smoke → manual approval → prod)
 - [ ] **Week 5** — Linux admin scripts + systemd timers (backup, log analysis, cluster health)

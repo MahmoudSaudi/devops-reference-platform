@@ -1,0 +1,13 @@
+# Files excluded from the api Docker build context.
+# Smaller context = faster build + smaller image + no secret leaks.
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.venv/
+venv/
+*.md
+*.egg-info/
+.git/
+.github/

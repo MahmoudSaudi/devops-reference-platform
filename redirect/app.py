@@ -11,6 +11,7 @@ Why a *separate* service?
 - The redirect service has no write logic beyond `clicks += 1`, so it
   can be cached / replicated more aggressively.
 """
+
 import os
 
 from flask import Flask, redirect, jsonify
@@ -19,10 +20,10 @@ from psycopg2 import connect
 app = Flask(__name__)
 
 DB_CONFIG = {
-    "host":     os.environ.get("DB_HOST", "localhost"),
-    "port":     os.environ.get("DB_PORT", "5432"),
-    "dbname":   os.environ.get("DB_NAME", "shortener"),
-    "user":     os.environ.get("DB_USER", "postgres"),
+    "host": os.environ.get("DB_HOST", "localhost"),
+    "port": os.environ.get("DB_PORT", "5432"),
+    "dbname": os.environ.get("DB_NAME", "shortener"),
+    "user": os.environ.get("DB_USER", "postgres"),
     "password": os.environ.get("DB_PASSWORD", "postgres"),
 }
 
