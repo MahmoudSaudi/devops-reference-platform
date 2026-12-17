@@ -1,0 +1,76 @@
+{{- /* Static frontend index.html as a ConfigMap - avoids building a custom nginx image. */ -}}
+{{- if .Values.nginx.staticContent.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "shortener.nginxName" . }}-static
+  labels:
+    {{- include "shortener.labels" . | nindent 4 }}
+    app.kubernetes.io/component: nginx
+data:
+  index.html: |
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>URL Shortener (K8s)</title>
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+        <style>
+            body { background: #f5f7fa; min-height: 100vh; }
+            .container { max-width: 620px; margin-top: 80px; }
+            .result-card { display: none; }
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <div class="text-center mb-4">
+                <h1 class="h3">URL Shortener <span class="badge bg-secondary">K8s</span></h1>
+                <p class="text-muted">Shorten any long URL into a 6-character code.</p>
+            </div>
+            <div class="card shadow-sm">
+                <div class="card-body">
+                    <form id="shorten-form">
+                        <div class="mb-3">
+                            <label for="url" class="form-label">Long URL</label>
+                            <input type="url" class="form-control" id="url" placeholder="https://example.com/very/long/url" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100">Shorten</button>
+                    </form>
+                </div>
+            </div>
+            <div class="card shadow-sm mt-3 result-card" id="result-card">
+                <div class="card-body">
+                    <h5 class="card-title">Your short URL</h5>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="short-url" readonly>
+                        <button class="btn btn-outline-secondary" id="copy-btn" type="button">Copy</button>
+                    </div>
+                    <a href="#" class="small text-muted mt-2 d-block" id="stats-link" target="_blank">View stats &rarr;</a>
+                </div>
+            </div>
+            <div class="alert alert-danger mt-3" id="error-box" style="display:none;"></div>
+        </div>
+        <script>
+            const form=document.getElementById('shorten-form'),
+                  rc=document.getElementById('result-card'),
+                  eb=document.getElementById('error-box'),
+                  su=document.getElementById('short-url'),
+                  sl=document.getElementById('stats-link');
+            form.addEventListener('submit',async e=>{
+                e.preventDefault(); eb.style.display='none';
+                try{
+                    const r=await fetch('/api/shorten',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:document.getElementById('url').value})});
+                    const d=await r.json(); if(!r.ok) throw new Error(d.error||'Failed');
+                    su.value=window.location.origin+'/'+d.short_code;
+                    sl.href='/api/stats/'+d.short_code;
+                    rc.style.display='block';
+                }catch(err){eb.textContent=err.message;eb.style.display='block';}
+            });
+            document.getElementById('copy-btn').addEventListener('click',()=>{
+                su.select(); navigator.clipboard.writeText(su.value);
+            });
+        </script>
+    </body>
+    </html>
+{{- end }}

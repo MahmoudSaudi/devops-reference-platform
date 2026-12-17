@@ -1,0 +1,69 @@
+# PROD environment - cloud cluster with strict settings.
+# SECURITY: do NOT commit real prod secrets here. Override via --set.
+
+api:
+  image:
+    repository: ghcr.io/REPLACE_ME/shortener-api
+    tag: latest          # override with --set api.image.tag=<sha>
+    pullPolicy: Always
+  replicas: 3
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 65
+
+redirect:
+  image:
+    repository: ghcr.io/REPLACE_ME/shortener-redirect
+    tag: latest
+    pullPolicy: Always
+  replicas: 4
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  hpa:
+    enabled: true
+    minReplicas: 4
+    maxReplicas: 15
+    targetCPUUtilizationPercentage: 65
+
+postgres:
+  storage: 20Gi
+  password: CHANGE_ME_AT_DEPLOY_TIME
+  resources:
+    requests:
+      cpu: 250m
+      memory: 256Mi
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+
+nginx:
+  replicas: 2
+  service:
+    type: LoadBalancer
+    port: 80
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 200m
+      memory: 256Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: shortener.example.com

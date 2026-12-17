@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "shortener.redirectName" . }}
+  labels:
+    {{- include "shortener.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redirect
+spec:
+  replicas: {{ .Values.redirect.replicas }}
+  selector:
+    matchLabels:
+      {{- include "shortener.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: redirect
+  template:
+    metadata:
+      labels:
+        {{- include "shortener.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/name: shortener
+        app.kubernetes.io/component: redirect
+    spec:
+      containers:
+        - name: redirect
+          image: "{{ .Values.redirect.image.repository }}:{{ .Values.redirect.image.tag }}"
+          imagePullPolicy: {{ .Values.redirect.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.redirect.port }}
+          envFrom:
+            - secretRef:
+                name: {{ include "shortener.secretName" . }}
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.redirect.probes.readiness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.redirect.probes.readiness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.redirect.probes.readiness.periodSeconds }}
+          livenessProbe:
+            httpGet:
+              path: {{ .Values.redirect.probes.liveness.path }}
+              port: http
+            initialDelaySeconds: {{ .Values.redirect.probes.liveness.initialDelaySeconds }}
+            periodSeconds: {{ .Values.redirect.probes.liveness.periodSeconds }}
+          resources:
+            {{- toYaml .Values.redirect.resources | nindent 12 }}

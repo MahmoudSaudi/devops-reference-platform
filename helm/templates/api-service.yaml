@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "shortener.apiName" . }}
+  labels:
+    {{- include "shortener.labels" . | nindent 4 }}
+    app.kubernetes.io/component: api
+spec:
+  type: ClusterIP        # only nginx needs to reach the API
+  ports:
+    - port: {{ .Values.api.port }}
+      targetPort: http
+  selector:
+    {{- include "shortener.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: api

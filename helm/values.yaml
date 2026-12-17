@@ -1,0 +1,129 @@
+# ============================================================
+# Base values - shared defaults across all environments.
+# Per-environment overrides live in values-dev/staging/prod.yaml.
+# ============================================================
+
+nameOverride: ""
+fullnameOverride: ""
+
+# ---- PostgreSQL ----
+postgres:
+  image:
+    repository: postgres
+    tag: "16-alpine"
+    pullPolicy: IfNotPresent
+
+  database: shortener
+  username: postgres
+  # DEV ONLY - override in prod via --set or external secret manager.
+  password: postgres
+
+  storage: 1Gi
+  storageClassName: ""  # empty = use cluster default
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+# ---- API service ----
+api:
+  image:
+    repository: shortener-api
+    tag: latest
+    pullPolicy: IfNotPresent
+
+  replicas: 2
+  port: 5000
+
+  probes:
+    readiness:
+      path: /health
+      initialDelaySeconds: 5
+      periodSeconds: 10
+    liveness:
+      path: /health
+      initialDelaySeconds: 15
+      periodSeconds: 20
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 70
+
+# ---- Redirect service (higher traffic) ----
+redirect:
+  image:
+    repository: shortener-redirect
+    tag: latest
+    pullPolicy: IfNotPresent
+
+  replicas: 3
+  port: 5000
+
+  probes:
+    readiness:
+      path: /health
+      initialDelaySeconds: 5
+      periodSeconds: 10
+    liveness:
+      path: /health
+      initialDelaySeconds: 15
+      periodSeconds: 20
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      cpu: 250m
+      memory: 256Mi
+
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 10
+    targetCPUUtilizationPercentage: 70
+
+# ---- Nginx ----
+nginx:
+  image:
+    repository: nginx
+    tag: "1.25-alpine"
+    pullPolicy: IfNotPresent
+
+  replicas: 1
+  port: 80
+  staticContent:
+    enabled: true
+
+  service:
+    type: NodePort
+    port: 80
+    nodePort: 30080
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+# ---- Optional Ingress ----
+ingress:
+  enabled: false
+  className: nginx
+  host: shortener.local

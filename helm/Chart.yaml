@@ -1,0 +1,17 @@
+apiVersion: v2
+name: shortener
+description: A Helm chart for the DevOps Reference Platform URL shortener (api + redirect + postgres + nginx).
+type: application
+# chart version - bump on every chart change (Week 4 Jenkins will use this).
+version: 0.1.0
+# app version - the version of the app itself (not the chart).
+appVersion: "1.0.0"
+keywords:
+  - devops
+  - helm
+  - kubernetes
+  - url-shortener
+  - reference-platform
+maintainers:
+  - name: Your Name
+    url: https://github.com/<your-username>

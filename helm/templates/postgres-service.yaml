@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "shortener.postgresName" . }}
+  labels:
+    {{- include "shortener.labels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres
+spec:
+  type: ClusterIP          # internal only - no need to expose DB
+  ports:
+    - port: 5432
+      targetPort: pg
+  selector:
+    {{- include "shortener.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: postgres

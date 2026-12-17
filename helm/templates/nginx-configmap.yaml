@@ -1,0 +1,77 @@
+{{- /*
+nginx.conf as a ConfigMap - templated so upstream service names
+match the Helm release name. The static frontend comes from the
+official nginx image (default /usr/share/nginx/html is fine for dev;
+replace with a custom image in prod).
+*/ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "shortener.nginxName" . }}-config
+  labels:
+    {{- include "shortener.labels" . | nindent 4 }}
+    app.kubernetes.io/component: nginx
+data:
+  nginx.conf: |
+    worker_processes auto;
+
+    events {
+        worker_connections 1024;
+    }
+
+    http {
+        limit_req_zone $binary_remote_addr zone=api_limit:10m       rate=10r/s;
+        limit_req_zone $binary_remote_addr zone=redirect_limit:10m  rate=20r/s;
+
+        log_format json_combined escape=json
+            '{'
+                '"time":"$time_iso8601",'
+                '"remote_addr":"$remote_addr",'
+                '"method":"$request_method",'
+                '"uri":"$request_uri",'
+                '"status":$status,'
+                '"body_bytes_sent":$body_bytes_sent,'
+                '"request_time":$request_time,'
+                '"upstream_addr":"$upstream_addr",'
+                '"upstream_response_time":"$upstream_response_time"'
+            '}';
+        access_log /var/log/nginx/access.log json_combined;
+        error_log  /var/log/nginx/error.log warn;
+
+        upstream api_backend      { server {{ include "shortener.apiName" . }}:{{ .Values.api.port }}; }
+        upstream redirect_backend { server {{ include "shortener.redirectName" . }}:{{ .Values.redirect.port }}; }
+
+        server {
+            listen 80;
+            server_name _;
+
+            location / {
+                root /usr/share/nginx/html;
+                index index.html;
+                try_files $uri $uri/ /index.html;
+            }
+
+            location = /health {
+                proxy_pass http://api_backend/health;
+                proxy_set_header Host $host;
+            }
+
+            location /api/ {
+                limit_req zone=api_limit burst=20 nodelay;
+                proxy_pass http://api_backend;
+                proxy_set_header Host              $host;
+                proxy_set_header X-Real-IP         $remote_addr;
+                proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+            }
+
+            location ~ "^/[a-zA-Z0-9]{6}$" {
+                limit_req zone=redirect_limit burst=50 nodelay;
+                proxy_pass http://redirect_backend;
+                proxy_set_header Host              $host;
+                proxy_set_header X-Real-IP         $remote_addr;
+                proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+                proxy_set_header X-Forwarded-Proto $scheme;
+            }
+        }
+    }

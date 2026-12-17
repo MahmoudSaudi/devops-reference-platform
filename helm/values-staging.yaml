@@ -1,0 +1,39 @@
+# STAGING environment - cloud cluster.
+# Images come from GHCR. Replace REPLACE_ME with your GitHub username/repo.
+
+api:
+  image:
+    repository: ghcr.io/REPLACE_ME/shortener-api
+    tag: latest
+    pullPolicy: Always
+  replicas: 2
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+
+redirect:
+  image:
+    repository: ghcr.io/REPLACE_ME/shortener-redirect
+    tag: latest
+    pullPolicy: Always
+  replicas: 3
+  hpa:
+    enabled: true
+    minReplicas: 3
+    maxReplicas: 8
+
+postgres:
+  storage: 5Gi
+  password: staging-db-password-change-me
+
+nginx:
+  replicas: 2
+  service:
+    type: LoadBalancer
+    port: 80
+
+ingress:
+  enabled: true
+  className: nginx
+  host: shortener-staging.example.com

@@ -1,0 +1,39 @@
+URL Shortener deployed as: {{ include "shortener.fullname" . }}
+
+=== Access ({{ .Values.nginx.service.type }}) ===
+
+{{- if eq .Values.nginx.service.type "NodePort" }}
+
+  minikube / kind:
+    URL:      http://<node-ip>:{{ .Values.nginx.service.nodePort }}
+    Shortcut: minikube service {{ include "shortener.nginxName" . }} --namespace {{ .Release.Namespace }}
+
+{{- else if eq .Values.nginx.service.type "LoadBalancer" }}
+
+  Wait for the LoadBalancer external IP:
+    kubectl -n {{ .Release.Namespace }} get svc {{ include "shortener.nginxName" . }} -w
+
+{{- end }}
+
+{{- if .Values.ingress.enabled }}
+
+  Ingress host: http://{{ .Values.ingress.host }}
+
+{{- end }}
+
+=== Verify ===
+
+  kubectl -n {{ .Release.Namespace }} get pods
+  kubectl -n {{ .Release.Namespace }} get svc
+  curl http://<endpoint>/health
+
+=== Smoke test ===
+
+  curl -X POST http://<endpoint>/api/shorten \
+       -H 'Content-Type: application/json' \
+       -d '{"url":"https://example.com"}'
+
+=== Rollback ===
+
+  helm rollback {{ .Release.Name }} <REVISION> --namespace {{ .Release.Namespace }}
+  helm history {{ .Release.Name }} --namespace {{ .Release.Namespace }}

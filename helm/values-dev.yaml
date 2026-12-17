@@ -1,0 +1,33 @@
+# DEV environment - local minikube/kind cluster.
+# Images built inside minikube docker -> short names + pullPolicy: Never.
+
+postgres:
+  storage: 1Gi
+  password: postgres
+
+api:
+  image:
+    repository: shortener-api
+    tag: latest
+    pullPolicy: Never
+  replicas: 1
+  hpa:
+    enabled: false
+
+redirect:
+  image:
+    repository: shortener-redirect
+    tag: latest
+    pullPolicy: Never
+  replicas: 1
+  hpa:
+    enabled: false
+
+nginx:
+  replicas: 1
+  service:
+    type: NodePort
+    nodePort: 30080
+
+ingress:
+  enabled: false

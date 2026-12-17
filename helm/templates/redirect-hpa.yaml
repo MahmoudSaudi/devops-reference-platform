@@ -1,0 +1,23 @@
+{{- if .Values.redirect.hpa.enabled }}
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "shortener.redirectName" . }}
+  labels:
+    {{- include "shortener.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redirect
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "shortener.redirectName" . }}
+  minReplicas: {{ .Values.redirect.hpa.minReplicas }}
+  maxReplicas: {{ .Values.redirect.hpa.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: {{ .Values.redirect.hpa.targetCPUUtilizationPercentage }}
+{{- end }}

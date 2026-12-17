@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "shortener.redirectName" . }}
+  labels:
+    {{- include "shortener.labels" . | nindent 4 }}
+    app.kubernetes.io/component: redirect
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.redirect.port }}
+      targetPort: http
+  selector:
+    {{- include "shortener.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: redirect

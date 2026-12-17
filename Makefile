@@ -62,3 +62,41 @@ hadolint:
 
 ci-local: lint black hadolint
 	@echo "==> All local CI checks passed."
+# ===== Kubernetes =====
+# Requires: kubectl + helm + minikube (for local dev)
+# Install helm:   https://helm.sh/docs/intro/install/
+# Install minikube: https://minikube.sigs.k8s.io/docs/start/
+
+K8S_NAMESPACE ?= shortener-dev
+K8S_RELEASE   ?= shortener
+
+k8s-dev:  ## One-shot local dev: start minikube, build images, helm install
+	./scripts/k8s-dev.sh
+
+k8s-deploy:  ## helm install (assumes images already built in minikube)
+	helm upgrade --install $(K8S_RELEASE) ./helm \
+	        --namespace $(K8S_NAMESPACE) --create-namespace \
+	        --values ./helm/values-dev.yaml \
+	        --wait --timeout 120s
+
+k8s-upgrade:  ## helm upgrade after a code/chart change
+	helm upgrade --install $(K8S_RELEASE) ./helm \
+	        --namespace $(K8S_NAMESPACE) \
+	        --values ./helm/values-dev.yaml
+
+k8s-down:  ## helm uninstall
+	helm uninstall $(K8S_RELEASE) --namespace $(K8S_NAMESPACE)
+
+k8s-status:  ## kubectl get pods + svc + hpa
+	@kubectl -n $(K8S_NAMESPACE) get pods
+	@echo "---"
+	@kubectl -n $(K8S_NAMESPACE) get svc
+	@echo "---"
+	@kubectl -n $(K8S_NAMESPACE) get hpa 2>/dev/null || true
+
+k8s-rollback:  ## helm rollback to previous revision
+	helm rollback $(K8S_RELEASE) --namespace $(K8S_NAMESPACE)
+	@helm history $(K8S_RELEASE) --namespace $(K8S_NAMESPACE)
+
+k8s-port-forward:  ## Forward minikube nginx service to localhost:8081
+	kubectl -n $(K8S_NAMESPACE) port-forward svc/$(K8S_RELEASE)-nginx 8081:80

@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "shortener.nginxName" . }}
+  labels:
+    {{- include "shortener.labels" . | nindent 4 }}
+    app.kubernetes.io/component: nginx
+spec:
+  type: {{ .Values.nginx.service.type }}
+  ports:
+    - port: {{ .Values.nginx.service.port }}
+      targetPort: http
+      {{- if eq .Values.nginx.service.type "NodePort" }}
+      nodePort: {{ .Values.nginx.service.nodePort }}
+      {{- end }}
+  selector:
+    {{- include "shortener.selectorLabels" . | nindent 4 }}
+    app.kubernetes.io/component: nginx
